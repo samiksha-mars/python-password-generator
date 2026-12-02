@@ -46,6 +46,12 @@ class GeneratePasswordTest(unittest.TestCase):
     def test_generates_different_passwords(self):
         self.assertNotEqual(generate_password(), generate_password())
 
+    def test_required_characters_are_shuffled(self):
+        # At the minimum length every character is a "required" one; if they
+        # weren't shuffled the password would always start with an uppercase.
+        first_chars = {generate_password(length=4)[0] for _ in range(200)}
+        self.assertFalse(first_chars <= set(string.ascii_uppercase))
+
 
 class MainTest(unittest.TestCase):
 
@@ -65,6 +71,20 @@ class MainTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as ctx:
                 self.run_main("--count", count)
             self.assertEqual(ctx.exception.code, 2)
+
+    def test_invalid_options_are_usage_errors(self):
+        cases = [
+            ("--length", "0"),
+            ("--length", "-5"),
+            ("--length", "3"),
+            ("--length", "abc"),
+            ("--no-uppercase", "--no-lowercase", "--no-digits", "--no-symbols"),
+        ]
+        for argv in cases:
+            with self.subTest(argv=argv):
+                with self.assertRaises(SystemExit) as ctx:
+                    self.run_main(*argv)
+                self.assertEqual(ctx.exception.code, 2)
 
 
 if __name__ == "__main__":
